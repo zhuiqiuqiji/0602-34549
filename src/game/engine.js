@@ -167,6 +167,7 @@ export class GameEngine {
       if (virus.reachedEnd && !virus.isDead) {
         this.health--
         virus.isDead = true
+        virus.reward = 0
         this.emit('virusReachedEnd', virus)
       }
       
@@ -177,7 +178,6 @@ export class GameEngine {
       }
     }
     
-    this.viruses = this.viruses.filter(v => !v.isDead || !v.reachedEnd)
     this.viruses = this.viruses.filter(v => !v.isDead)
   }
 

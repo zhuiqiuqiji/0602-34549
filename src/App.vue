@@ -204,7 +204,7 @@ const updateGameState = () => {
  const state = gameEngine.getState();
  Object.assign(gameState, state);
  if (gameCanvas.value) {
- gameCanvas.value.renderer?.setScene?.(state.currentScene);
+ gameCanvas.value.setScene(state.currentScene);
  }
 };
 const gameLoop = (currentTime) => {
@@ -436,8 +436,8 @@ onUnmounted(() => {
  }
 });
 defineExpose({
- gameEngine
-});
+  get gameEngine() { return gameEngine }
+})
 </script>
 
 <style>

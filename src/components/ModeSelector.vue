@@ -82,7 +82,7 @@
     </div>
 
     <div v-if="selectedMode === 'endless'" class="endless-info">
-      <p class="endless-tip">� 提示：选择下方战场开始无尽挑战，难度会随波次不断提升！</p>
+      <p class="endless-tip">💡 提示：选择下方战场开始无尽挑战，难度会随波次不断提升！</p>
     </div>
   </div>
 </template>

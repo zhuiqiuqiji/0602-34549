@@ -78,6 +78,14 @@ const render = () => {
   renderer.render(state)
 }
 
+const setScene = (sceneKey) => {
+  if (renderer) {
+    renderer.setScene(sceneKey)
+  }
+}
+
+const getRenderer = () => renderer
+
 watch(() => props.selectedTower, (newVal) => {
   if (!newVal && renderer) {
     renderer.clearPlacementPreview()
@@ -91,7 +99,9 @@ onMounted(() => {
 })
 
 defineExpose({
-  render
+  render,
+  setScene,
+  get renderer() { return renderer }
 })
 </script>
 

@@ -31,7 +31,7 @@
           <span class="stat-value">{{ sceneName }}</span>
         </div>
         <div class="stat-row">
-          <span class="stat-label">� 模式</span>
+          <span class="stat-label">🎮 模式</span>
           <span class="stat-value">{{ modeName }}</span>
         </div>
       </div>

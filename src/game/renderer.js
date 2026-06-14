@@ -1,4 +1,4 @@
-import { PATH_POINTS, GAME_CONFIG, TOWER_TYPES } from './config.js'
+import { SCENES, GAME_CONFIG, TOWER_TYPES } from './config.js'
 
 export class GameRenderer {
   constructor(canvas) {
@@ -9,14 +9,26 @@ export class GameRenderer {
     this.hoverPosition = null
     this.selectedTowerType = null
     this.canPlace = false
+    this.currentScene = 'lung'
+    this.effects = []
+  }
+
+  setScene(sceneKey) {
+    this.currentScene = sceneKey
+  }
+
+  getSceneConfig() {
+    return SCENES[this.currentScene] || SCENES.lung
   }
 
   render(state) {
     this.ctx.clearRect(0, 0, this.width, this.height)
     
     this.drawBackground()
-    this.drawPath()
-    this.drawEndPoint()
+    this.drawDecorations()
+    this.drawPath(state.pathPoints)
+    this.drawEndPoints(state.pathPoints)
+    this.drawEffects(state.effects)
     this.drawTowers(state.towers)
     this.drawViruses(state.viruses)
     this.drawBullets(state.bullets)
@@ -24,17 +36,18 @@ export class GameRenderer {
   }
 
   drawBackground() {
+    const scene = this.getSceneConfig()
     const gradient = this.ctx.createRadialGradient(
       this.width / 2, this.height / 2, 0,
       this.width / 2, this.height / 2, this.width / 2
     )
-    gradient.addColorStop(0, '#2c3e50')
-    gradient.addColorStop(1, '#1a252f')
+    gradient.addColorStop(0, scene.bgColor1)
+    gradient.addColorStop(1, scene.bgColor2)
     
     this.ctx.fillStyle = gradient
     this.ctx.fillRect(0, 0, this.width, this.height)
     
-    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)'
+    this.ctx.strokeStyle = scene.gridColor
     this.ctx.lineWidth = 1
     
     for (let x = 0; x < this.width; x += 40) {
@@ -51,100 +64,212 @@ export class GameRenderer {
       this.ctx.stroke()
     }
     
-    this.ctx.fillStyle = 'rgba(52, 152, 219, 0.1)'
-    for (let i = 0; i < 15; i++) {
+    this.ctx.fillStyle = scene.cellColor
+    for (let i = 0; i < 20; i++) {
       const x = (i * 137) % this.width
       const y = (i * 89) % this.height
-      const r = 20 + (i * 13) % 30
+      const r = 15 + (i * 13) % 25
       this.ctx.beginPath()
       this.ctx.arc(x, y, r, 0, Math.PI * 2)
       this.ctx.fill()
     }
   }
 
-  drawPath() {
-    this.ctx.beginPath()
-    this.ctx.moveTo(PATH_POINTS[0].x, PATH_POINTS[0].y)
+  drawDecorations() {
+    const scene = this.getSceneConfig()
+    const time = performance.now() / 1000
     
-    for (let i = 1; i < PATH_POINTS.length; i++) {
-      this.ctx.lineTo(PATH_POINTS[i].x, PATH_POINTS[i].y)
+    this.ctx.save()
+    for (let i = 0; i < 8; i++) {
+      const x = (i * 120 + 50) % this.width
+      const y = 50 + Math.sin(time + i) * 10
+      const alpha = 0.1 + Math.sin(time * 0.5 + i) * 0.05
+      
+      this.ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`
+      this.ctx.beginPath()
+      this.ctx.arc(x, y, 30 + i * 5, 0, Math.PI * 2)
+      this.ctx.fill()
+    }
+    this.ctx.restore()
+  }
+
+  drawPath(pathPoints) {
+    if (!pathPoints || pathPoints.length < 2) return
+    
+    const scene = this.getSceneConfig()
+    
+    this.ctx.beginPath()
+    this.ctx.moveTo(pathPoints[0].x, pathPoints[0].y)
+    
+    for (let i = 1; i < pathPoints.length; i++) {
+      this.ctx.lineTo(pathPoints[i].x, pathPoints[i].y)
     }
     
-    this.ctx.strokeStyle = 'rgba(231, 76, 60, 0.3)'
+    this.ctx.strokeStyle = scene.pathColor
     this.ctx.lineWidth = 50
     this.ctx.lineCap = 'round'
     this.ctx.lineJoin = 'round'
     this.ctx.stroke()
     
     this.ctx.beginPath()
-    this.ctx.moveTo(PATH_POINTS[0].x, PATH_POINTS[0].y)
+    this.ctx.moveTo(pathPoints[0].x, pathPoints[0].y)
     
-    for (let i = 1; i < PATH_POINTS.length; i++) {
-      this.ctx.lineTo(PATH_POINTS[i].x, PATH_POINTS[i].y)
+    for (let i = 1; i < pathPoints.length; i++) {
+      this.ctx.lineTo(pathPoints[i].x, pathPoints[i].y)
     }
     
-    this.ctx.strokeStyle = 'rgba(231, 76, 60, 0.5)'
+    this.ctx.strokeStyle = scene.pathInnerColor
     this.ctx.lineWidth = 30
     this.ctx.stroke()
     
     this.ctx.beginPath()
-    this.ctx.moveTo(PATH_POINTS[0].x, PATH_POINTS[0].y)
+    this.ctx.moveTo(pathPoints[0].x, pathPoints[0].y)
     
-    for (let i = 1; i < PATH_POINTS.length; i++) {
-      this.ctx.lineTo(PATH_POINTS[i].x, PATH_POINTS[i].y)
+    for (let i = 1; i < pathPoints.length; i++) {
+      this.ctx.lineTo(pathPoints[i].x, pathPoints[i].y)
     }
     
-    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'
+    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)'
     this.ctx.lineWidth = 2
-    this.ctx.setLineDash([10, 10])
+    this.ctx.setLineDash([8, 8])
     this.ctx.stroke()
     this.ctx.setLineDash([])
   }
 
-  drawEndPoint() {
-    const endPoint = PATH_POINTS[PATH_POINTS.length - 1]
+  drawEndPoints(pathPoints) {
+    if (!pathPoints || pathPoints.length < 2) return
     
-    const glowGradient = this.ctx.createRadialGradient(
+    const scene = this.getSceneConfig()
+    const endPoint = pathPoints[pathPoints.length - 1]
+    const startPoint = pathPoints[0]
+    
+    const endGlow = this.ctx.createRadialGradient(
       endPoint.x, endPoint.y, 0,
-      endPoint.x, endPoint.y, 40
+      endPoint.x, endPoint.y, 50
     )
-    glowGradient.addColorStop(0, 'rgba(231, 76, 60, 0.8)')
-    glowGradient.addColorStop(1, 'rgba(231, 76, 60, 0)')
+    endGlow.addColorStop(0, 'rgba(231, 76, 60, 0.6)')
+    endGlow.addColorStop(1, 'rgba(231, 76, 60, 0)')
     
-    this.ctx.fillStyle = glowGradient
+    this.ctx.fillStyle = endGlow
     this.ctx.beginPath()
-    this.ctx.arc(endPoint.x, endPoint.y, 40, 0, Math.PI * 2)
+    this.ctx.arc(endPoint.x, endPoint.y, 50, 0, Math.PI * 2)
     this.ctx.fill()
     
     this.ctx.fillStyle = '#e74c3c'
     this.ctx.beginPath()
-    this.ctx.arc(endPoint.x, endPoint.y, 20, 0, Math.PI * 2)
+    this.ctx.arc(endPoint.x, endPoint.y, 22, 0, Math.PI * 2)
     this.ctx.fill()
     
-    this.ctx.fillStyle = '#fff'
-    this.ctx.font = 'bold 14px Arial'
+    this.ctx.font = '20px Arial'
     this.ctx.textAlign = 'center'
     this.ctx.textBaseline = 'middle'
-    this.ctx.fillText('❤', endPoint.x, endPoint.y)
+    this.ctx.fillText(scene.endpointIcon, endPoint.x, endPoint.y)
     
-    const startPoint = PATH_POINTS[0]
-    this.ctx.fillStyle = '#27ae60'
+    const startGlow = this.ctx.createRadialGradient(
+      startPoint.x, startPoint.y, 0,
+      startPoint.x, startPoint.y, 35
+    )
+    startGlow.addColorStop(0, 'rgba(46, 204, 113, 0.6)')
+    startGlow.addColorStop(1, 'rgba(46, 204, 113, 0)')
+    
+    this.ctx.fillStyle = startGlow
     this.ctx.beginPath()
-    this.ctx.arc(startPoint.x, startPoint.y, 15, 0, Math.PI * 2)
+    this.ctx.arc(startPoint.x, startPoint.y, 35, 0, Math.PI * 2)
     this.ctx.fill()
     
-    this.ctx.fillStyle = '#fff'
-    this.ctx.font = 'bold 12px Arial'
-    this.ctx.fillText('入', startPoint.x, startPoint.y)
+    this.ctx.fillStyle = '#27ae60'
+    this.ctx.beginPath()
+    this.ctx.arc(startPoint.x, startPoint.y, 18, 0, Math.PI * 2)
+    this.ctx.fill()
+    
+    this.ctx.font = '16px Arial'
+    this.ctx.fillText(scene.startpointIcon, startPoint.x, startPoint.y)
+  }
+
+  drawEffects(effects) {
+    if (!effects) return
+    
+    for (const effect of effects) {
+      if (effect.type === 'aoe') {
+        this.ctx.save()
+        this.ctx.globalAlpha = effect.alpha
+        
+        const gradient = this.ctx.createRadialGradient(
+          effect.x, effect.y, 0,
+          effect.x, effect.y, effect.radius
+        )
+        gradient.addColorStop(0, effect.color + '80')
+        gradient.addColorStop(1, effect.color + '00')
+        
+        this.ctx.fillStyle = gradient
+        this.ctx.beginPath()
+        this.ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2)
+        this.ctx.fill()
+        
+        this.ctx.strokeStyle = effect.color
+        this.ctx.lineWidth = 2
+        this.ctx.stroke()
+        this.ctx.restore()
+      }
+    }
   }
 
   drawTowers(towers) {
     for (const tower of towers) {
       this.drawTower(tower)
     }
+    
+    for (const tower of towers) {
+      if (tower.attackType === 'buff') {
+        this.drawBuffAura(tower)
+      }
+    }
+  }
+
+  drawBuffAura(tower) {
+    const time = performance.now() / 1000
+    const pulseSize = Math.sin(time * 2) * 5
+    
+    const gradient = this.ctx.createRadialGradient(
+      tower.x, tower.y, 0,
+      tower.x, tower.y, tower.buffRange + pulseSize
+    )
+    gradient.addColorStop(0, 'rgba(0, 188, 212, 0.15)')
+    gradient.addColorStop(0.5, 'rgba(0, 188, 212, 0.08)')
+    gradient.addColorStop(1, 'rgba(0, 188, 212, 0)')
+    
+    this.ctx.fillStyle = gradient
+    this.ctx.beginPath()
+    this.ctx.arc(tower.x, tower.y, tower.buffRange + pulseSize, 0, Math.PI * 2)
+    this.ctx.fill()
+    
+    this.ctx.strokeStyle = 'rgba(0, 188, 212, 0.4)'
+    this.ctx.lineWidth = 2
+    this.ctx.setLineDash([5, 5])
+    this.ctx.beginPath()
+    this.ctx.arc(tower.x, tower.y, tower.buffRange + pulseSize, 0, Math.PI * 2)
+    this.ctx.stroke()
+    this.ctx.setLineDash([])
   }
 
   drawTower(tower) {
+    if (tower.buffed) {
+      const time = performance.now() / 1000
+      const glowSize = 3 + Math.sin(time * 3) * 2
+      
+      const glowGradient = this.ctx.createRadialGradient(
+        tower.x, tower.y, 15,
+        tower.x, tower.y, 25 + glowSize
+      )
+      glowGradient.addColorStop(0, 'rgba(0, 188, 212, 0.6)')
+      glowGradient.addColorStop(1, 'rgba(0, 188, 212, 0)')
+      
+      this.ctx.fillStyle = glowGradient
+      this.ctx.beginPath()
+      this.ctx.arc(tower.x, tower.y, 25 + glowSize, 0, Math.PI * 2)
+      this.ctx.fill()
+    }
+    
     const rangeGradient = this.ctx.createRadialGradient(
       tower.x, tower.y, tower.range - 10,
       tower.x, tower.y, tower.range

@@ -1,5 +1,5 @@
 <template>
-  <div class="modal-overlay" @click.self="$emit('restart')">
+  <div class="modal-overlay" @click.self="handleClose">
     <div class="modal-content" :class="{ won: gameWon }">
       <div class="modal-icon">
         {{ gameWon ? '🎉' : '💔' }}
@@ -15,24 +15,50 @@
       
       <div class="modal-stats">
         <div class="stat-row">
-          <span class="stat-label">完成波次</span>
+          <span class="stat-label">🏆 最终得分</span>
+          <span class="stat-value highlight">{{ score }}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">🌊 完成波次</span>
           <span class="stat-value">{{ currentWave }} / {{ totalWaves }}</span>
         </div>
         <div class="stat-row">
-          <span class="stat-label">战果</span>
-          <span class="stat-value">{{ gameWon ? '🏆 完美防御' : '⚔️ 英勇抵抗' }}</span>
+          <span class="stat-label">⚔️ 消灭病毒</span>
+          <span class="stat-value">{{ virusesKilled }} 个</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">📍 战场</span>
+          <span class="stat-value">{{ sceneName }}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">� 模式</span>
+          <span class="stat-value">{{ modeName }}</span>
         </div>
       </div>
-      
-      <button class="btn-restart" @click="$emit('restart')">
-        🔄 重新开始
-      </button>
+
+      <div class="action-buttons">
+        <button class="btn-primary" @click="$emit('restart')">
+          🔄 再来一局
+        </button>
+        <button class="btn-secondary" @click="$emit('share')">
+          📤 分享战报
+        </button>
+        <button class="btn-secondary" @click="$emit('showLeaderboard')">
+          🏆 排行榜
+        </button>
+        <button class="btn-back-menu" @click="$emit('backToMenu')">
+          🏠 返回菜单
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue'
+import { SCENES } from '../game/config.js'
+
+const props = defineProps({
   gameWon: {
     type: Boolean,
     default: false
@@ -44,10 +70,43 @@ defineProps({
   totalWaves: {
     type: Number,
     required: true
+  },
+  score: {
+    type: Number,
+    default: 0
+  },
+  virusesKilled: {
+    type: Number,
+    default: 0
+  },
+  scene: {
+    type: String,
+    default: 'lung'
+  },
+  mode: {
+    type: String,
+    default: 'story'
   }
 })
 
-defineEmits(['restart'])
+const emit = defineEmits(['restart', 'backToMenu', 'share', 'showLeaderboard', 'close'])
+
+const sceneName = computed(() => {
+  return SCENES[props.scene]?.name || props.scene
+})
+
+const modeName = computed(() => {
+  const names = {
+    story: '故事模式',
+    endless: '无尽挑战',
+    daily: '每日挑战'
+  }
+  return names[props.mode] || props.mode
+})
+
+const handleClose = () => {
+  emit('close')
+}
 </script>
 
 <style scoped>
@@ -57,7 +116,7 @@ defineEmits(['restart'])
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -72,13 +131,15 @@ defineEmits(['restart'])
 
 .modal-content {
   background: linear-gradient(135deg, #2c3e50 0%, #1a252f 100%);
-  border-radius: 20px;
-  padding: 40px 60px;
+  border-radius: 24px;
+  padding: 40px 50px;
   text-align: center;
   animation: scaleIn 0.4s ease;
   border: 3px solid #e74c3c;
   box-shadow: 0 20px 60px rgba(231, 76, 60, 0.4),
               0 0 40px rgba(231, 76, 60, 0.2);
+  max-width: 450px;
+  width: 90%;
 }
 
 .modal-content.won {
@@ -111,23 +172,23 @@ defineEmits(['restart'])
 
 .modal-title {
   color: #fff;
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 800;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 
 .modal-message {
   color: rgba(255, 255, 255, 0.8);
-  font-size: 16px;
-  margin-bottom: 30px;
+  font-size: 14px;
+  margin-bottom: 25px;
 }
 
 .modal-stats {
   background: rgba(0, 0, 0, 0.3);
-  border-radius: 12px;
-  padding: 20px 30px;
-  margin-bottom: 30px;
+  border-radius: 16px;
+  padding: 20px 25px;
+  margin-bottom: 25px;
 }
 
 .stat-row {
@@ -143,32 +204,79 @@ defineEmits(['restart'])
 }
 
 .stat-label {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
 }
 
 .stat-value {
   color: #fff;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
 }
 
-.btn-restart {
+.stat-value.highlight {
+  color: #f1c40f;
+  font-size: 22px;
+  text-shadow: 0 0 15px rgba(241, 196, 15, 0.5);
+}
+
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 14px;
   background: linear-gradient(135deg, #3498db, #2980b9);
-  color: white;
   border: none;
-  padding: 15px 50px;
-  font-size: 18px;
-  font-weight: 700;
   border-radius: 10px;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.3s ease;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
 }
 
-.btn-restart:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 30px rgba(52, 152, 219, 0.5);
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(52, 152, 219, 0.5);
+}
+
+.btn-secondary {
+  width: 100%;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.btn-back-menu {
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-back-menu:hover {
+  color: rgba(255, 255, 255, 0.8);
 }
 </style>
